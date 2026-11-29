@@ -26,4 +26,14 @@ public class Acid extends GameObject implements Pushable {
     public boolean canBePushedDirectly() {
         return false;
     }
+
+    /**
+     * O acido e transponivel para que a personagem possa entrar na celula e morrer.
+     *
+     * @return true sempre
+     */
+    @Override
+    public boolean isTransposable() {
+        return true;
+    }
 }
