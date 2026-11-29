@@ -109,6 +109,14 @@ public class GameEngine implements Observer {
 
                 handlePlayerMove(d);
 
+                // Verifica morte imediatamente apos o movimento da Baba (evita troca de posicao com Ghost)
+                if (checkPlayerDeath()) {
+                    loadLevel(currentLevel);
+                    updateGUI();
+                    ImageGUI.getInstance().update();
+                    return;
+                }
+
                 // Move todos os fantasmas na direcao oposta a da Baba
                 for (ImageTile tile : new ArrayList<>(currentRoom.getObjects())) {
                     if (tile instanceof Ghost ghost) {
@@ -125,8 +133,15 @@ public class GameEngine implements Observer {
                 ruleManager.updateRules(currentRoom);
 
                 // Reinicia o nivel se existirem regras incompativeis ativas em simultaneo
-                // Reinicia o nivel se a Baba ficou numa posicao mortal (ex.: buraco aberto, acido ou ghost)
-                if (ruleManager.hasRuleConflict() || checkPlayerDeath()) {
+                if (ruleManager.hasRuleConflict()) {
+                    loadLevel(currentLevel);
+                    updateGUI();
+                    ImageGUI.getInstance().update();
+                    return;
+                }
+
+                // Verifica morte apos o movimento dos fantasmas
+                if (checkPlayerDeath()) {
                     loadLevel(currentLevel);
                     updateGUI();
                     ImageGUI.getInstance().update();
@@ -148,7 +163,7 @@ public class GameEngine implements Observer {
 
     /**
      * Gere o movimento do jogador numa dada direcao, incluindo o empurrao
-     * de um objeto Pushable caso o espaco seguinte esteja livre.
+     * de um objeto Pushable caso possa ser empurrado diretamente e o espaco seguinte esteja livre.
      *
      * @param d Direcao do movimento
      */
@@ -164,7 +179,7 @@ public class GameEngine implements Observer {
         }
 
         Pushable pushableAtNext = currentRoom.findPushableAt(nextPos);
-        if (pushableAtNext != null) {
+        if (pushableAtNext != null && pushableAtNext.canBePushedDirectly()) {
             Point2D beyondPos = nextPos.plus(d.asVector());
             if (!isInsideGrid(beyondPos) || currentRoom.hasPushableAt(beyondPos) || !canMoveTo(beyondPos)) {
                 return;
@@ -257,7 +272,7 @@ public class GameEngine implements Observer {
             return false;
         }
 
-        // Verifica se existe um objeto empurravel na nova posicao
+        // Verifica se existe um objeto empurravel na nova posicao (inclui empurrao indireto como Acid)
         Pushable pushableAtNext = currentRoom.findPushableAt(newPos);
         if (pushableAtNext != null) {
             Point2D beyondPos = newPos.plus(dir.asVector());
@@ -391,7 +406,7 @@ public class GameEngine implements Observer {
     }
 
     /**
-     * Verifica se a Baba esta numa condicao mortal (buraco aberto, acido/toxina ou ghost).
+     * Verifica se a Baba esta numa condicao mortal (buraco aberto, acido ou ghost).
      *
      * @return true se o jogador morreu, false caso contrario
      */
