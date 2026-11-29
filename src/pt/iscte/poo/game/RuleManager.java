@@ -205,4 +205,17 @@ public class RuleManager {
         }
         return isOnActiveRuleObject(room, pos, activeMoveObjects);
     }
+    /**
+     * Indica se existem regras ativas incompatíveis em simultâneo
+     * (BOX IS STOP + BOX IS MOVE ou BOX IS MOVE + BOX IS WIN).
+     *
+     * @return true se existir conflito de regras, false caso contrário
+     */
+    public boolean hasRuleConflict() {
+        boolean boxStop = activeStopObjects[0];
+        boolean boxMove = activeMoveObjects[0];
+        boolean boxWin = activeWinningObjects[0];
+
+        return (boxStop && boxMove) || (boxMove && boxWin);
+    }
 }
