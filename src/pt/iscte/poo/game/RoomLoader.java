@@ -38,6 +38,8 @@ public class RoomLoader {
         ENTITY_FACTORIES.put("wordWin", WordWin::new);
         ENTITY_FACTORIES.put("wordStop", WordStop::new);
         ENTITY_FACTORIES.put("wordMove", WordMove::new);
+        ENTITY_FACTORIES.put("acid", Acid::new);
+        ENTITY_FACTORIES.put("ghost", Ghost::new);
     }
 
     public static List<ImageTile> loadRoom(String roomFileName) {

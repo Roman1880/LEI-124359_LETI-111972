@@ -25,9 +25,9 @@ public class Baba extends GameObject {
      */
     public void move(Direction d) {
         Point2D new_pos = getPosition().plus(d.asVector());
+        setName("baba-" + d.name().toLowerCase().charAt(0));
         if (GameEngine.getInstance().canMoveTo(new_pos)) {
             setPosition(new_pos);
-            setName("baba-" + d.name().toLowerCase().charAt(0));
         }
     }
 }
