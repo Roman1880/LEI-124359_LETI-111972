@@ -2,14 +2,21 @@ package pt.iscte.poo.game;
 
 import java.awt.event.KeyEvent;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.List;
 
+import objects.Acid;
 import objects.Baba;
 import objects.Bomb;
 import objects.Box;
+import objects.CrackedWall;
 import objects.GameObject;
+import objects.Ghost;
 import objects.Hole;
 import objects.Pushable;
+import objects.Wall;
 import pt.iscte.poo.gui.ImageGUI;
+import pt.iscte.poo.gui.ImageTile;
 import pt.iscte.poo.observer.Observed;
 import pt.iscte.poo.observer.Observer;
 import pt.iscte.poo.utils.Direction;
@@ -29,13 +36,14 @@ public class GameEngine implements Observer {
     private int currentLevel = 0;
     private int lastTickProcessed = 0;
     private boolean gameFinished = false;
+
     // Contador de movimentos feitos no nivel atual
     private int moveCount = 0;
 
     // Tick em que o nivel atual comecou, para calcular o tempo decorrido
     private int levelStartTick = 0;
 
-    // Numero aproximado de ticks por segundo (pode ser ajustado se o temporizador da GUI usar outro ritmo)
+    // Numero aproximado de ticks por segundo
     private static final int TICKS_PER_SECOND = 4;
 
     /**
@@ -101,6 +109,13 @@ public class GameEngine implements Observer {
 
                 handlePlayerMove(d);
 
+                // Move todos os fantasmas na direcao oposta a da Baba
+                for (ImageTile tile : new ArrayList<>(currentRoom.getObjects())) {
+                    if (tile instanceof Ghost ghost) {
+                        ghost.move(d);
+                    }
+                }
+
                 // Incrementa movimentos apenas se a posicao da Baba mudou
                 Baba playerAfter = getPlayer();
                 if (posBefore != null && playerAfter != null && !playerAfter.getPosition().equals(posBefore)) {
@@ -110,15 +125,8 @@ public class GameEngine implements Observer {
                 ruleManager.updateRules(currentRoom);
 
                 // Reinicia o nivel se existirem regras incompativeis ativas em simultaneo
-                if (ruleManager.hasRuleConflict()) {
-                    loadLevel(currentLevel);
-                    updateGUI();
-                    ImageGUI.getInstance().update();
-                    return;
-                }
-
-                // Reinicia o nivel se a Baba ficou numa posicao mortal (ex.: buraco aberto)
-                if (checkPlayerDeath()) {
+                // Reinicia o nivel se a Baba ficou numa posicao mortal (ex.: buraco aberto, acido ou ghost)
+                if (ruleManager.hasRuleConflict() || checkPlayerDeath()) {
                     loadLevel(currentLevel);
                     updateGUI();
                     ImageGUI.getInstance().update();
@@ -137,7 +145,6 @@ public class GameEngine implements Observer {
         }
         ImageGUI.getInstance().update();
     }
-
 
     /**
      * Gere o movimento do jogador numa dada direcao, incluindo o empurrao
@@ -231,7 +238,15 @@ public class GameEngine implements Observer {
 
         return currentRoom.areObjectsTransposableAt(position);
     }
-    // Verifica se o fantasma pode mover-se para newPos na direcao dir (atravessa paredes, mas respeita limites e STOP)
+
+    /**
+     * Verifica se o fantasma pode mover-se para newPos na direcao dir
+     * (atravessa paredes, respeita limites e STOP, e empurra objetos Pushable).
+     *
+     * @param newPos Nova posicao do fantasma
+     * @param dir Direcao do movimento do fantasma
+     * @return true se o fantasma puder mover-se, false caso contrario
+     */
     public boolean canGhostMoveTo(Point2D newPos, Direction dir) {
         if (!isInsideGrid(newPos) || currentRoom == null) {
             return false;
@@ -242,10 +257,27 @@ public class GameEngine implements Observer {
             return false;
         }
 
+        // Verifica se existe um objeto empurravel na nova posicao
+        Pushable pushableAtNext = currentRoom.findPushableAt(newPos);
+        if (pushableAtNext != null) {
+            Point2D beyondPos = newPos.plus(dir.asVector());
+            if (!isInsideGrid(beyondPos) || currentRoom.hasPushableAt(beyondPos) || !canMoveTo(beyondPos)) {
+                return false;
+            }
+
+            if (pushableAtNext instanceof Bomb bomb) {
+                bomb.ignite();
+            }
+
+            pushableAtNext.push(dir);
+            handleHoleInteraction(pushableAtNext, beyondPos);
+            return true;
+        }
+
         // Fantasma atravessa paredes normais e partidas
-        for (pt.iscte.poo.gui.ImageTile tile : currentRoom.getObjects()) {
+        for (ImageTile tile : currentRoom.getObjects()) {
             if (tile instanceof GameObject obj && obj.getPosition().equals(newPos)) {
-                if (obj instanceof objects.Wall || obj instanceof objects.CrackedWall) {
+                if (obj instanceof Wall || obj instanceof CrackedWall) {
                     continue;
                 }
                 if (!obj.isTransposable()) {
@@ -263,7 +295,9 @@ public class GameEngine implements Observer {
         return pos.getX() >= 0 && pos.getY() >= 0 && pos.getX() < width && pos.getY() < height;
     }
 
-    // Processa um tick do jogo: avanca bombas acesas e verifica se a Baba morreu
+    /**
+     * Processa um tick do jogo: avanca bombas acesas e verifica se a Baba morreu.
+     */
     private void processTick() {
         lastTickProcessed++;
         if (currentRoom == null || gameFinished) {
@@ -282,13 +316,17 @@ public class GameEngine implements Observer {
         }
     }
 
-    // Atualiza o temporizador (10 ticks) de todas as bombas que ja foram acesas
+    /**
+     * Atualiza o temporizador (10 ticks) de todas as bombas que ja foram acesas.
+     *
+     * @return true se alguma bomba explodiu neste tick
+     */
     private boolean handleBombTicks() {
         boolean anyExploded = false;
-        java.util.List<Bomb> bombsToExplode = new java.util.ArrayList<>();
+        List<Bomb> bombsToExplode = new ArrayList<>();
 
         // Recolhe primeiro as bombas que atingiram 0 ticks para nao alterar a lista durante o ciclo
-        for (pt.iscte.poo.gui.ImageTile tile : currentRoom.getObjects()) {
+        for (ImageTile tile : currentRoom.getObjects()) {
             if (tile instanceof Bomb bomb && bomb.isLit()) {
                 if (bomb.tick()) {
                     bombsToExplode.add(bomb);
@@ -304,7 +342,11 @@ public class GameEngine implements Observer {
         return anyExploded;
     }
 
-    // Aplica a explosao nas 8 celulas adjacentes e converte Wall em CrackedWall
+    /**
+     * Aplica a explosao nas 8 celulas adjacentes e converte Wall em CrackedWall.
+     *
+     * @param bomb Bomba que explodiu
+     */
     private void explodeBomb(Bomb bomb) {
         Point2D center = bomb.getPosition();
         currentRoom.removeObject(bomb);
@@ -321,16 +363,16 @@ public class GameEngine implements Observer {
                     continue;
                 }
 
-                java.util.List<GameObject> toRemove = new java.util.ArrayList<>();
+                List<GameObject> toRemove = new ArrayList<>();
                 boolean hasWall = false;
 
-                for (pt.iscte.poo.gui.ImageTile tile : currentRoom.getObjects()) {
+                for (ImageTile tile : currentRoom.getObjects()) {
                     if (tile instanceof GameObject obj && obj.getPosition().equals(target)) {
-                        if (obj instanceof objects.Wall) {
+                        if (obj instanceof Wall) {
                             hasWall = true;
                             toRemove.add(obj);
                         } else if (!(obj instanceof Baba)) {
-                            // Remove objetos destrutiveis na area da explosao (sem apagar a Baba diretamente aqui)
+                            // Remove objetos destrutiveis na area da explosao
                             toRemove.add(obj);
                         }
                     }
@@ -342,13 +384,17 @@ public class GameEngine implements Observer {
 
                 // Substitui cada parede atingida por uma CrackedWall na mesma coordenada
                 if (hasWall) {
-                    currentRoom.addObject(new objects.CrackedWall(target));
+                    currentRoom.addObject(new CrackedWall(target));
                 }
             }
         }
     }
 
-    // Verifica se a Baba esta numa condicao mortal (buraco aberto, acido/toxina ou ghost)
+    /**
+     * Verifica se a Baba esta numa condicao mortal (buraco aberto, acido/toxina ou ghost).
+     *
+     * @return true se o jogador morreu, false caso contrario
+     */
     private boolean checkPlayerDeath() {
         Baba player = getPlayer();
         if (player == null || currentRoom == null) {
@@ -356,16 +402,14 @@ public class GameEngine implements Observer {
         }
 
         Point2D playerPos = player.getPosition();
-        for (pt.iscte.poo.gui.ImageTile tile : currentRoom.getObjects()) {
+        for (ImageTile tile : currentRoom.getObjects()) {
             // Buraco aberto (!isCovered) mata a Baba; buraco tapado por caixa nao mata
             if (tile instanceof Hole hole && !hole.isCovered() && hole.getPosition().equals(playerPos)) {
                 return true;
             }
-            if (tile instanceof GameObject obj && obj.getPosition().equals(playerPos)) {
-                String className = obj.getClass().getSimpleName();
-                if ("Acid".equals(className) || "Ghost".equals(className)) {
-                    return true;
-                }
+            if ((tile instanceof Acid || tile instanceof Ghost)
+                    && ((GameObject) tile).getPosition().equals(playerPos)) {
+                return true;
             }
         }
         return false;
@@ -380,7 +424,10 @@ public class GameEngine implements Observer {
             ImageGUI.getInstance().addImages(currentRoom.getObjects());
         }
     }
-    // Atualiza a barra informativa do topo com nivel, movimentos e tempo
+
+    /**
+     * Atualiza a barra informativa do topo com nivel, movimentos e tempo.
+     */
     private void updateStatusBar() {
         if (gameFinished) {
             return;
