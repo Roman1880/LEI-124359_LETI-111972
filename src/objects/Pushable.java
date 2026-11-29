@@ -17,6 +17,15 @@ public interface Pushable {
     }
 
     /**
+     * Indica se o objeto pode ser empurrado diretamente pela personagem.
+     *
+     * @return true se puder ser empurrado diretamente, false caso contrario
+     */
+    default boolean canBePushedDirectly() {
+        return true;
+    }
+
+    /**
      * Empurra o objeto uma unidade na direcao indicada.
      *
      * @param d Direcao do movimento
