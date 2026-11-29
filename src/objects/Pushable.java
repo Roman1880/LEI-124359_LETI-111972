@@ -17,9 +17,9 @@ public interface Pushable {
     }
 
     /**
-     * Indica se o objeto pode ser empurrado diretamente pelo jogador.
+     * Indica se o objeto pode ser empurrado diretamente pela personagem.
      *
-     * @return true se puder ser empurrado diretamente, false se apenas indiretamente
+     * @return true se puder ser empurrado diretamente, false caso contrario
      */
     default boolean canBePushedDirectly() {
         return true;
