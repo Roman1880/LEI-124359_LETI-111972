@@ -10,6 +10,7 @@ public class CrackedWall extends GameObject {
         super(position, "cracked-wall", 10); // Alterado de "cracked_wall" para "cracked-wall"
     }
 
+    @Override
     public boolean isTransposable() {
         return true;
     }

@@ -22,3 +22,5 @@ flag,18,12
 wordBox,2,10
 wordIs,3,10
 wordMove,4,8
+acid,5,5
+ghost,7,5
