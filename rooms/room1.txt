@@ -28,3 +28,5 @@ flag,20,4
 wordBox,2,12
 wordIs,3,12
 wordStop,4,12
+acid,13,9
+ghost,18,4

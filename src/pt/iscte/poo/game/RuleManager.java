@@ -2,7 +2,14 @@ package pt.iscte.poo.game;
 
 import java.util.Arrays;
 
-import objects.*;
+import objects.Box;
+import objects.Flag;
+import objects.GameObject;
+import objects.WordBox;
+import objects.WordIs;
+import objects.WordMove;
+import objects.WordStop;
+import objects.WordWin;
 import pt.iscte.poo.gui.ImageTile;
 import pt.iscte.poo.utils.Direction;
 import pt.iscte.poo.utils.Point2D;
@@ -205,17 +212,23 @@ public class RuleManager {
         }
         return isOnActiveRuleObject(room, pos, activeMoveObjects);
     }
+
     /**
-     * Indica se existem regras ativas incompatíveis em simultâneo
-     * (BOX IS STOP + BOX IS MOVE ou BOX IS MOVE + BOX IS WIN).
+     * Indica se existem regras ativas incompativeis em simultaneo
+     * (ex.: BOX IS STOP + BOX IS MOVE, BOX IS MOVE + BOX IS WIN ou BOX IS STOP + BOX IS WIN).
      *
-     * @return true se existir conflito de regras, false caso contrário
+     * @return true se existir conflito de regras, false caso contrario
      */
     public boolean hasRuleConflict() {
-        boolean boxStop = activeStopObjects[0];
-        boolean boxMove = activeMoveObjects[0];
-        boolean boxWin = activeWinningObjects[0];
+        for (int i = 0; i < FIRST_WORDS.length; i++) {
+            boolean stop = activeStopObjects[i];
+            boolean move = activeMoveObjects[i];
+            boolean win = activeWinningObjects[i];
 
-        return (boxStop && boxMove) || (boxMove && boxWin);
+            if ((stop && move) || (move && win) || (stop && win)) {
+                return true;
+            }
+        }
+        return false;
     }
 }
