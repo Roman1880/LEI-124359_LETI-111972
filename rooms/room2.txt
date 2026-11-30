@@ -27,3 +27,6 @@ wordStop,7,13
 wordBox,15,4
 wordIs,15,5
 wordWin,18,6
+acid,4,8
+ghost,14,9
+ghost,4,14
