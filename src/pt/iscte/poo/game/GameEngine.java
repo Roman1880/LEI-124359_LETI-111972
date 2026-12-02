@@ -29,13 +29,19 @@ public class GameEngine implements Observer {
     private int movesCount = 0;
     private int lastTickProcessed = 0;
     private boolean gameWon = false;
+    private final Top10Manager top10Manager = new Top10Manager();
+    private int totalMoves = 0;
+    private long gameStartMillis = System.currentTimeMillis();
 
     /**
      * Construtor privado do GameEngine (padrao Singleton).
      */
     private GameEngine() {
+        gameStartMillis = System.currentTimeMillis();
+        totalMoves = 0;
         loadLevel(currentLevel);
     }
+
 
     /**
      * Retorna a instancia unica do GameEngine.
@@ -55,6 +61,9 @@ public class GameEngine implements Observer {
         File roomFile = new File(ROOMS_DIRECTORY + "/room" + level + ".txt");
         if (!roomFile.exists()) {
             gameWon = true;
+            long elapsedSeconds = Math.max(0L, (System.currentTimeMillis() - gameStartMillis) / 1000L);
+            top10Manager.addScore("Jogador", totalMoves, elapsedSeconds);
+            System.out.println(top10Manager.formatTop10());
             ImageGUI.getInstance().setStatusMessage("Parabens! Completou todos os niveis!");
             return;
         }
@@ -133,6 +142,7 @@ public class GameEngine implements Observer {
         player.move(d);
         if (!player.getPosition().equals(previousPos)) {
             movesCount++;
+            totalMoves++;
         }
 
         ruleManager.updateRules(currentRoom);
