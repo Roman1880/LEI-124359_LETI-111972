@@ -150,7 +150,7 @@ public class GameEngine implements Observer {
             return;
         }
 
-        movementManager.moveGhosts(currentRoom, d);
+        movementManager.moveGhosts(currentRoom,ruleManager, d);
         ruleManager.updateRules(currentRoom);
         if (handleInteractionOutcome()) {
             return;

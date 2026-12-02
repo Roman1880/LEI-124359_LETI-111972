@@ -78,7 +78,7 @@ public class MovementManager {
      * @param room Sala atual
      * @param playerDirection Direcao em que o jogador se moveu
      */
-    public void moveGhosts(Room room, Direction playerDirection) {
+    public void moveGhosts(Room room, RuleManager ruleManager, Direction playerDirection) {
         List<Ghost> ghosts = new ArrayList<>();
         for (ImageTile tile : room.getObjects()) {
             if (tile instanceof Ghost) {
@@ -86,9 +86,10 @@ public class MovementManager {
             }
         }
         for (Ghost ghost : ghosts) {
-            ghost.move(playerDirection);
+            ghost.move(room, ruleManager, this, playerDirection);
         }
     }
+
 
     /**
      * Verifica se o fantasma pode mover-se para a posicao indicada,
@@ -143,7 +144,7 @@ public class MovementManager {
      * Verifica se um objeto empurrado pode entrar na celula de destino,
      * permitindo empurrar Acid indiretamente e derreter Rock com Acid (e vice-versa).
      */
-    private boolean canPushInto(Room room, RuleManager ruleManager, Point2D targetPos, Pushable pushedObj, Direction d) {
+    public boolean canPushInto(Room room, RuleManager ruleManager, Point2D targetPos, Pushable pushedObj, Direction d) {
         if (!isWithinBounds(room, targetPos)) {
             return false;
         }
@@ -177,7 +178,7 @@ public class MovementManager {
     /**
      * Trata os efeitos imediatos quando um objeto empurrado aterra numa celula.
      */
-    private void handlePushedObjectLanding(Room room, GameObject obj) {
+    public void handlePushedObjectLanding(Room room, GameObject obj) {
         Point2D pos = obj.getPosition();
         List<ImageTile> tiles = getTilesAt(room, pos);
 
@@ -220,7 +221,7 @@ public class MovementManager {
     /**
      * Verifica se a coordenada esta dentro dos limites dinamicos da sala atual.
      */
-    private boolean isWithinBounds(Room room, Point2D pos) {
+    public boolean isWithinBounds(Room room, Point2D pos) {
         if (pos.getX() < 0 || pos.getY() < 0 || room == null) {
             return false;
         }
@@ -240,7 +241,7 @@ public class MovementManager {
     /**
      * Retorna todos os objetos presentes numa determinada posicao da sala.
      */
-    private List<ImageTile> getTilesAt(Room room, Point2D pos) {
+    public List<ImageTile> getTilesAt(Room room, Point2D pos) {
         List<ImageTile> result = new ArrayList<>();
         for (ImageTile tile : room.getObjects()) {
             if (tile.getPosition().equals(pos)) {
