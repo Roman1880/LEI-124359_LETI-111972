@@ -1,5 +1,11 @@
 package objects;
 
+import java.util.ArrayList;
+import java.util.Iterator;
+import java.util.List;
+
+import pt.iscte.poo.game.Room;
+import pt.iscte.poo.gui.ImageTile;
 import pt.iscte.poo.utils.Point2D;
 
 /**
@@ -20,7 +26,7 @@ public class Bomb extends GameObject implements Pushable {
      * @param position Posicao inicial na grelha
      */
     public Bomb(Point2D position) {
-        super(position, "bomb",15);
+        super(position, "bomb", 15);
         this.lit = false;
         this.ticksRemaining = FUSE_TICKS;
     }
@@ -55,5 +61,68 @@ public class Bomb extends GameObject implements Pushable {
         }
         ticksRemaining--;
         return ticksRemaining <= 0;
+    }
+
+    /**
+     * Executa a explosao desta bomba num raio de 1 celula (area 3x3).
+     *
+     * @param room Sala atual onde ocorre a explosao
+     * @return true se o jogador estava no raio da explosao, false caso contrario
+     */
+    public boolean explode(Room room) {
+        Point2D center = getPosition();
+        List<ImageTile> objects = room.getObjects();
+        List<ImageTile> toAdd = new ArrayList<>();
+        boolean playerDied = false;
+
+        Iterator<ImageTile> it = objects.iterator();
+        while (it.hasNext()) {
+            ImageTile tile = it.next();
+            Point2D pos = tile.getPosition();
+
+            if (Math.abs(pos.getX() - center.getX()) <= 1 && Math.abs(pos.getY() - center.getY()) <= 1) {
+                if (tile instanceof Dirt) {
+                    continue;
+                }
+                if (tile instanceof Wall) {
+                    it.remove();
+                    toAdd.add(new CrackedWall(pos));
+                } else {
+                    if (tile instanceof Baba) {
+                        playerDied = true;
+                    }
+                    it.remove();
+                }
+            }
+        }
+
+        objects.addAll(toAdd);
+        return playerDied;
+    }
+
+    /**
+     * Avanca um tick em todas as bombas ativas da sala e executa as explosoes necessarias.
+     *
+     * @param room Sala atual
+     * @return true se o jogador morreu numa explosao, false caso contrario
+     */
+    public static boolean processTick(Room room) {
+        List<Bomb> explodingBombs = new ArrayList<>();
+        for (ImageTile tile : room.getObjects()) {
+            if (tile instanceof Bomb) {
+                Bomb bomb = (Bomb) tile;
+                if (bomb.tick()) {
+                    explodingBombs.add(bomb);
+                }
+            }
+        }
+
+        boolean playerDied = false;
+        for (Bomb bomb : explodingBombs) {
+            if (bomb.explode(room)) {
+                playerDied = true;
+            }
+        }
+        return playerDied;
     }
 }

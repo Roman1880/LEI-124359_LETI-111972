@@ -4,6 +4,7 @@ import java.awt.event.KeyEvent;
 import java.io.File;
 
 import objects.Baba;
+import objects.Bomb;
 import pt.iscte.poo.gui.ImageGUI;
 import pt.iscte.poo.observer.Observed;
 import pt.iscte.poo.observer.Observer;
@@ -21,7 +22,6 @@ public class GameEngine implements Observer {
 
     private final RuleManager ruleManager = new RuleManager();
     private final MovementManager movementManager = new MovementManager();
-    private final BombManager bombManager = new BombManager();
     private final InteractionManager interactionManager = new InteractionManager();
 
     private Room currentRoom;
@@ -41,7 +41,6 @@ public class GameEngine implements Observer {
         totalMoves = 0;
         loadLevel(currentLevel);
     }
-
 
     /**
      * Retorna a instancia unica do GameEngine.
@@ -112,7 +111,7 @@ public class GameEngine implements Observer {
             lastTickProcessed++;
             if (currentRoom != null) {
                 tickChanged = true;
-                if (bombManager.processTick(currentRoom)) {
+                if (Bomb.processTick(currentRoom)) {
                     restartLevel();
                     return;
                 }
@@ -150,7 +149,7 @@ public class GameEngine implements Observer {
             return;
         }
 
-        movementManager.moveGhosts(currentRoom,ruleManager, d);
+        movementManager.moveGhosts(currentRoom, ruleManager, d);
         ruleManager.updateRules(currentRoom);
         if (handleInteractionOutcome()) {
             return;
