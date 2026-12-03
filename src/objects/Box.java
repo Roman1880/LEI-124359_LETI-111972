@@ -1,5 +1,6 @@
 package objects;
 
+import pt.iscte.poo.game.Room;
 import pt.iscte.poo.utils.Point2D;
 
 /**
@@ -67,5 +68,14 @@ public class Box extends GameObject implements Pushable {
             return true;
         }
         return !stopRule && !movableRule;
+    }
+
+    @Override
+    public void onLanded(Room room) {
+        Hole openHole = room.findOpenHoleAt(getPosition());
+        if (openHole != null) {
+            openHole.cover();
+            setInHole(true);
+        }
     }
 }

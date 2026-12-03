@@ -1,5 +1,9 @@
 package objects;
 
+import pt.iscte.poo.game.Room;
+import pt.iscte.poo.game.RuleManager;
+import pt.iscte.poo.gui.ImageTile;
+import pt.iscte.poo.utils.Direction;
 import pt.iscte.poo.utils.Point2D;
 
 /**
@@ -35,5 +39,25 @@ public class Acid extends GameObject implements Pushable {
     @Override
     public boolean isTransposable() {
         return true;
+    }
+
+    @Override
+    public boolean canEnterTile(Room room, RuleManager ruleManager, Point2D targetPos, ImageTile tile, Direction d) {
+        if (tile instanceof Rock) {
+            return true;
+        }
+        return Pushable.super.canEnterTile(room, ruleManager, targetPos, tile, d);
+    }
+
+    @Override
+    public void onLanded(Room room) {
+        for (ImageTile tile : room.getTilesAt(getPosition())) {
+            if (tile instanceof Rock) {
+                room.removeObject(tile);
+                room.removeObject(this);
+                return;
+            }
+        }
+        Pushable.super.onLanded(room);
     }
 }

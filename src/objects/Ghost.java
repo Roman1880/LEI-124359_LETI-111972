@@ -2,7 +2,6 @@ package objects;
 
 import java.util.List;
 
-import pt.iscte.poo.game.MovementManager;
 import pt.iscte.poo.game.Room;
 import pt.iscte.poo.game.RuleManager;
 import pt.iscte.poo.gui.ImageTile;
@@ -29,14 +28,13 @@ public class Ghost extends GameObject {
      *
      * @param room Sala atual
      * @param ruleManager Gestor de regras ativas
-     * @param movementManager Gestor de grelha e empurroes
      * @param playerDirection Direcao do movimento do jogador
      */
-    public void move(Room room, RuleManager ruleManager, MovementManager movementManager, Direction playerDirection) {
+    public void move(Room room, RuleManager ruleManager, Direction playerDirection) {
         Direction oppositeDir = playerDirection.opposite();
         setName("ghost-" + oppositeDir.name().toLowerCase().charAt(0));
         Point2D newPos = getPosition().plus(oppositeDir.asVector());
-        if (canMoveTo(room, ruleManager, movementManager, newPos, oppositeDir)) {
+        if (canMoveTo(room, ruleManager, newPos, oppositeDir)) {
             setPosition(newPos);
         }
     }
@@ -45,25 +43,18 @@ public class Ghost extends GameObject {
      * Verifica se este fantasma pode mover-se para a posicao indicada,
      * atravessando paredes e Baba, e empurrando objetos Pushable.
      */
-    public boolean canMoveTo(Room room, RuleManager ruleManager, MovementManager movementManager,
-                             Point2D position, Direction ghostDir) {
-        if (!movementManager.isWithinBounds(room, position)) {
+    public boolean canMoveTo(Room room, RuleManager ruleManager, Point2D position, Direction ghostDir) {
+        if (!room.isWithinBounds(position)) {
             return false;
         }
 
-        List<ImageTile> tilesAtPos = movementManager.getTilesAt(room, position);
+        List<ImageTile> tilesAtPos = room.getTilesAt(position);
 
         for (ImageTile tile : tilesAtPos) {
             if (tile instanceof Pushable) {
                 Pushable pushable = (Pushable) tile;
                 if (pushable.canBePushed()) {
-                    Point2D nextPos = position.plus(ghostDir.asVector());
-                    if (!movementManager.canPushInto(room, ruleManager, nextPos, pushable, ghostDir)) {
-                        return false;
-                    }
-                    pushable.push(ghostDir);
-                    movementManager.handlePushedObjectLanding(room, (GameObject) pushable);
-                    return true;
+                    return pushable.tryPush(room, ruleManager, ghostDir);
                 }
             }
         }

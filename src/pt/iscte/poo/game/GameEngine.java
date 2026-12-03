@@ -21,15 +21,14 @@ public class GameEngine implements Observer {
     private static final String ROOMS_DIRECTORY = "rooms";
 
     private final RuleManager ruleManager = new RuleManager();
-    private final MovementManager movementManager = new MovementManager();
     private final InteractionManager interactionManager = new InteractionManager();
+    private final Top10Manager top10Manager = new Top10Manager();
 
     private Room currentRoom;
     private int currentLevel = 0;
     private int movesCount = 0;
     private int lastTickProcessed = 0;
     private boolean gameWon = false;
-    private final Top10Manager top10Manager = new Top10Manager();
     private int totalMoves = 0;
     private long gameStartMillis = System.currentTimeMillis();
 
@@ -138,7 +137,7 @@ public class GameEngine implements Observer {
         }
 
         Point2D previousPos = player.getPosition();
-        player.move(d);
+        player.move(currentRoom, ruleManager, d);
         if (!player.getPosition().equals(previousPos)) {
             movesCount++;
             totalMoves++;
@@ -149,7 +148,7 @@ public class GameEngine implements Observer {
             return;
         }
 
-        movementManager.moveGhosts(currentRoom, ruleManager, d);
+        currentRoom.moveGhosts(ruleManager, d);
         ruleManager.updateRules(currentRoom);
         if (handleInteractionOutcome()) {
             return;
@@ -202,27 +201,5 @@ public class GameEngine implements Observer {
      */
     public Baba getPlayer() {
         return currentRoom != null ? currentRoom.getPlayer() : null;
-    }
-
-    /**
-     * Verifica se o jogador se pode mover para a posicao indicada na direcao dada.
-     *
-     * @param position Posicao de destino
-     * @param d Direcao do movimento
-     * @return true se o movimento for possivel, false caso contrario
-     */
-    public boolean canMoveTo(Point2D position, Direction d) {
-        return movementManager.canMoveTo(currentRoom, ruleManager, position, d);
-    }
-
-    /**
-     * Verifica se o fantasma se pode mover para a posicao indicada na direcao dada.
-     *
-     * @param position Posicao de destino
-     * @param ghostDir Direcao do movimento do fantasma
-     * @return true se o fantasma puder mover-se, false caso contrario
-     */
-    public boolean canGhostMoveTo(Point2D position, Direction ghostDir) {
-        return movementManager.canGhostMoveTo(currentRoom, ruleManager, position, ghostDir);
     }
 }

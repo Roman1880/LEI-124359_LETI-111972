@@ -10,8 +10,8 @@ import pt.iscte.poo.utils.Point2D;
 
 /**
  * Representa uma bomba no tabuleiro.
- * Pode ser empurrada e acende o rastilho apenas quando empurrada diretamente pelo jogador,
- * explodindo apos 10 ticks.
+ * Pode ser empurrada, acende o rastilho apenas quando empurrada diretamente pelo jogador
+ * e explode apos 10 ticks numa area 3x3.
  */
 public class Bomb extends GameObject implements Pushable {
 
@@ -64,7 +64,8 @@ public class Bomb extends GameObject implements Pushable {
     }
 
     /**
-     * Executa a explosao desta bomba num raio de 1 celula (area 3x3).
+     * Executa a explosao desta bomba num raio de 1 celula (area 3x3),
+     * transformando Wall em CrackedWall, preservando Dirt e destruindo os restantes objetos.
      *
      * @param room Sala atual onde ocorre a explosao
      * @return true se o jogador estava no raio da explosao, false caso contrario
@@ -107,6 +108,10 @@ public class Bomb extends GameObject implements Pushable {
      * @return true se o jogador morreu numa explosao, false caso contrario
      */
     public static boolean processTick(Room room) {
+        if (room == null) {
+            return false;
+        }
+
         List<Bomb> explodingBombs = new ArrayList<>();
         for (ImageTile tile : room.getObjects()) {
             if (tile instanceof Bomb) {

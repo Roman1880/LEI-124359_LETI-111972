@@ -6,9 +6,11 @@ import java.util.List;
 
 import objects.Baba;
 import objects.GameObject;
+import objects.Ghost;
 import objects.Hole;
 import objects.Pushable;
 import pt.iscte.poo.gui.ImageTile;
+import pt.iscte.poo.utils.Direction;
 import pt.iscte.poo.utils.Point2D;
 
 /**
@@ -66,6 +68,63 @@ public class Room {
      */
     public List<ImageTile> getObjects() {
         return objects;
+    }
+
+    /**
+     * Verifica se a coordenada esta dentro dos limites dinamicos desta sala.
+     *
+     * @param pos Posicao a verificar
+     * @return true se estiver dentro dos limites, false caso contrario
+     */
+    public boolean isWithinBounds(Point2D pos) {
+        if (pos.getX() < 0 || pos.getY() < 0) {
+            return false;
+        }
+        int maxX = 0;
+        int maxY = 0;
+        for (ImageTile tile : objects) {
+            if (tile.getPosition().getX() > maxX) {
+                maxX = tile.getPosition().getX();
+            }
+            if (tile.getPosition().getY() > maxY) {
+                maxY = tile.getPosition().getY();
+            }
+        }
+        return pos.getX() <= maxX && pos.getY() <= maxY;
+    }
+
+    /**
+     * Retorna todos os objetos presentes numa determinada posicao da sala.
+     *
+     * @param pos Posicao na grelha
+     * @return Lista de ImageTile nessa celula
+     */
+    public List<ImageTile> getTilesAt(Point2D pos) {
+        List<ImageTile> result = new ArrayList<>();
+        for (ImageTile tile : objects) {
+            if (tile.getPosition().equals(pos)) {
+                result.add(tile);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * Move todos os fantasmas da sala na direcao oposta a do jogador.
+     *
+     * @param ruleManager Gestor de regras ativas
+     * @param playerDirection Direcao do movimento do jogador
+     */
+    public void moveGhosts(RuleManager ruleManager, Direction playerDirection) {
+        List<Ghost> ghosts = new ArrayList<>();
+        for (ImageTile tile : objects) {
+            if (tile instanceof Ghost) {
+                ghosts.add((Ghost) tile);
+            }
+        }
+        for (Ghost ghost : ghosts) {
+            ghost.move(this, ruleManager, playerDirection);
+        }
     }
 
     /**
@@ -144,10 +203,8 @@ public class Room {
         Room r = new Room();
         r.setName(f.getName());
 
-        // 1. Usar o RoomLoader para ler o ficheiro .txt correspondente (ex: room0.txt)
         List<ImageTile> tiles = RoomLoader.loadRoom(f.getName());
 
-        // 2. Adicionar os tiles a sala e detetar onde esta o Baba para o definir como player
         for (ImageTile tile : tiles) {
             r.addObject(tile);
             if (tile instanceof Baba) {
